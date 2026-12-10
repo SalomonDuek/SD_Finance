@@ -98,6 +98,7 @@ function setStatus(t) {
 }
 
 function showGate(loading = false, err = '', retry = false) {
+  $('wdlg').close();
   $('app').hidden = true;
   $('login-gate').hidden = false;
   $('gate-loading').hidden = !loading;

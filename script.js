@@ -3,7 +3,20 @@ try { localStorage.removeItem('finanzas.v1'); } catch (e) {}
 const save = () => {};
 const $ = id => document.getElementById(id);
 const money = (n, c) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: c, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
-const ACC = { efec: 'Efectivo ARS', banco: 'Banco / virtual ARS' };
+/* cuentas en pesos. Las claves se guardan en los movimientos (from / to): no cambiarlas */
+const ACC = {
+  efec: { name: 'Efectivo', ini: '$', bg: '#1d7a4d', fg: '#fff' },
+  banco: { name: 'Banco / otros', ini: 'B', bg: '#5d6b79', fg: '#fff' },
+  mp: { name: 'Mercado Pago', ini: 'MP', bg: '#00a5ea', fg: '#0a1f5c' },
+  naranja: { name: 'Naranja X', ini: 'NX', bg: '#ff6a13', fg: '#2b0a3d' },
+  personal: { name: 'Personal Pay', ini: 'PP', bg: '#3f2a9d', fg: '#fff' },
+  arq: { name: 'ARQ', ini: 'ARQ', bg: '#ddd6ce', fg: '#111' },
+  astro: { name: 'AstroPay', ini: 'AP', bg: '#101818', fg: '#19d3b5' },
+  prex: { name: 'Prex', ini: 'PX', bg: '#a45cf0', fg: '#1c0636' }
+};
+const VIRT = Object.keys(ACC).filter(k => k !== 'efec');
+const accIco = k => `<span class="ico" aria-hidden="true" style="background:${ACC[k].bg};color:${ACC[k].fg}">${ACC[k].ini}</span>`;
+const accTag = k => ACC[k] ? `<span class="dot" style="background:${ACC[k].bg}"></span>${ACC[k].name}` : esc(k);
 const CATS = ['Comida', 'Transporte', 'Facultad', 'Salidas', 'Hogar', 'Salud', 'Tecnología', 'Otros'];
 const T = {
   sueldo: { label: 'Sueldo', name: 'Sueldo' },
@@ -49,7 +62,10 @@ paintTheme(root.dataset.theme);
 let editId = null;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-const accSel = (id, lbl, v) => `<label>${lbl}<select id="${id}">${Object.entries(ACC).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+const accSel = (id, lbl, v) => {
+  const sel = v || 'efec';
+  return `<div class="pick" role="group" aria-label="${lbl}"><span>${lbl}</span><input type="hidden" id="${id}" value="${esc(sel)}"><div class="accs">${Object.keys(ACC).map(k => `<button type="button" data-acc="${k}" aria-pressed="${k === sel}">${accIco(k)}<span>${ACC[k].name}</span></button>`).join('')}</div></div>`;
+};
 /* montos con puntos de mil mientras escribís: punto = miles (automático), coma = decimales */
 const fmtAmount = raw => {
   const s = String(raw).replace(/[^\d,]/g, ''), i = s.indexOf(',');
@@ -73,8 +89,8 @@ const catOpts = sel => { const l = [...(S.cats || CATS)]; if (sel && !l.includes
 function renderForm(d = {}) {
   let h = '';
   if (tipo === 'sueldo') h = num('ars', 'Pesos recibidos', d.ars) + accSel('to', 'Entra a', d.to);
-  if (tipo === 'gasto') h = num('ars', 'Monto en pesos', d.ars) + `<div class="two">${accSel('from', 'Pagué con', d.from)}<label>Categoría<select id="cat">${catOpts(d.cat)}</select></label></div><label id="newcatw" hidden>Nueva categoría<input id="newcat" type="text" maxlength="30" placeholder="Ej. Mascotas"></label><label>Detalle<input id="note" type="text" placeholder="Opcional" value="${esc(d.note)}"></label>`;
-  if (tipo === 'mover') h = num('ars', 'Pesos a mover', d.ars) + `<div class="two">${accSel('from', 'Desde', d.from)}${accSel('to', 'Hacia', d.to || 'banco')}</div>`;
+  if (tipo === 'gasto') h = num('ars', 'Monto en pesos', d.ars) + accSel('from', 'Pagué con', d.from) + `<label>Categoría<select id="cat">${catOpts(d.cat)}</select></label><label id="newcatw" hidden>Nueva categoría<input id="newcat" type="text" maxlength="30" placeholder="Ej. Mascotas"></label><label>Detalle<input id="note" type="text" placeholder="Opcional" value="${esc(d.note)}"></label>`;
+  if (tipo === 'mover') h = num('ars', 'Pesos a mover', d.ars) + accSel('from', 'Desde', d.from) + accSel('to', 'Hacia', d.to || 'banco');
   if (tipo === 'compra') h = `<div class="two">${num('ars', 'Pesos que di', d.ars)}${num('usd', 'Dólares que recibí', d.usd)}</div>${accSel('from', 'Pagué con', d.from)}<p class="mute" id="imp-rate" style="margin:0"></p>`;
   if (tipo === 'venta') h = `<div class="two">${num('usd', 'Dólares que di', d.usd)}${num('ars', 'Pesos que recibí', d.ars)}</div>${accSel('to', 'Recibí en', d.to)}<p class="mute" id="imp-rate" style="margin:0"></p>`;
   h += `<label>Fecha y hora<input id="ts" type="datetime-local" value="${d.ts || nowLocal()}" required></label><div class="tools"><button type="submit">${editId ? 'Guardar cambios' : 'Guardar ' + T[tipo].label.toLowerCase()}</button>${editId ? '<button type="button" class="ghost" id="cancelEdit">Cancelar</button>' : ''}</div>`;
@@ -86,6 +102,12 @@ function renderForm(d = {}) {
   $('seg').innerHTML = Object.entries(T).map(([k, v]) => `<button type="button" aria-pressed="${k === tipo}" data-t="${k}"${editId && k !== tipo ? ' disabled' : ''}>${v.label}</button>`).join('');
 }
 $('seg').onclick = e => { const t = e.target.dataset.t; if (t) { tipo = t; renderForm(); } };
+$('f').addEventListener('click', e => {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  const p = b.closest('.pick');
+  p.querySelector('input').value = b.dataset.acc;
+  p.querySelectorAll('[data-acc]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
 $('f').addEventListener('input', e => { if (e.target.dataset.money !== undefined) liveMoney(e.target); });
 
 $('f').onsubmit = e => {
@@ -114,13 +136,15 @@ $('f').onsubmit = e => {
 
 /* ---- cálculos y pantalla ---- */
 function balances(list) {
-  const b = { efec: 0, banco: 0, usd: 0 };
+  const b = { usd: 0 };
+  Object.keys(ACC).forEach(k => { b[k] = 0; });
+  const add = (k, n) => { b[k] = (b[k] || 0) + n; };
   list.forEach(m => {
-    if (m.type === 'sueldo') b[m.to] += m.ars;
-    if (m.type === 'gasto') b[m.from] -= m.ars;
-    if (m.type === 'mover') { b[m.from] -= m.ars; b[m.to] += m.ars; }
-    if (m.type === 'compra') { b[m.from] -= m.ars; b.usd += m.usd; }
-    if (m.type === 'venta') { b.usd -= m.usd; b[m.to] += m.ars; }
+    if (m.type === 'sueldo') add(m.to, m.ars);
+    if (m.type === 'gasto') add(m.from, -m.ars);
+    if (m.type === 'mover') { add(m.from, -m.ars); add(m.to, m.ars); }
+    if (m.type === 'compra') { add(m.from, -m.ars); b.usd += m.usd; }
+    if (m.type === 'venta') { b.usd -= m.usd; add(m.to, m.ars); }
   });
   return b;
 }
@@ -137,12 +161,14 @@ function shiftMes(n) {
 }
 
 function render() {
-  const b = balances(S.mov);
+  const b = balances(S.mov), virt = VIRT.reduce((a, k) => a + b[k], 0);
   $('saldos').innerHTML =
     stat('Efectivo ARS', money(b.efec, 'ARS'), 'ars' + (b.efec < 0 ? ' neg' : '')) +
-    stat('Banco / virtual ARS', money(b.banco, 'ARS'), 'ars' + (b.banco < 0 ? ' neg' : '')) +
+    `<button type="button" class="stat tap" data-wal aria-haspopup="dialog"><span>Banco / virtual ARS <span class="mute">›</span></span><span class="big ars${virt < 0 ? ' neg' : ''}">${money(virt, 'ARS')}</span></button>` +
     stat('Dólares en efectivo', money(b.usd, 'USD'), 'usd' + (b.usd < 0 ? ' neg' : '')) +
-    stat('Total en pesos', money(b.efec + b.banco, 'ARS'), '');
+    stat('Total en pesos', money(b.efec + virt, 'ARS'), '');
+  $('wtot').textContent = money(virt, 'ARS');
+  $('wlist').innerHTML = VIRT.map(k => `<div class="wal">${accIco(k)}<span>${ACC[k].name}</span><b${b[k] < 0 ? ' class="neg"' : ''}>${money(b[k], 'ARS')}</b></div>`).join('');
 
   if (!$('mes').value) $('mes').value = nowLocal().slice(0, 7);
   const mes = $('mes').value, ms = S.mov.filter(m => m.ts.startsWith(mes));
@@ -165,11 +191,11 @@ function render() {
   $('lista').innerHTML = lst.length ? lst.map(m => {
     const f = new Date(m.ts).toLocaleString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
     let d = '', amt = '', cls = '';
-    if (m.type === 'sueldo') { d = 'Entró a ' + ACC[m.to]; amt = '+' + money(m.ars, 'ARS'); cls = 'ars'; }
-    if (m.type === 'gasto') { d = esc(m.cat) + (m.note ? ' · ' + esc(m.note) : '') + ' · ' + ACC[m.from]; amt = '-' + money(m.ars, 'ARS'); cls = 'neg'; }
-    if (m.type === 'mover') { d = ACC[m.from] + ' a ' + ACC[m.to]; amt = money(m.ars, 'ARS'); }
-    if (m.type === 'compra') { d = 'Di ' + money(m.ars, 'ARS') + ' a ' + money(m.ars / m.usd, 'ARS') + ' c/u'; amt = '+' + money(m.usd, 'USD'); cls = 'usd'; }
-    if (m.type === 'venta') { d = 'Recibí ' + money(m.ars, 'ARS') + ' a ' + money(m.ars / m.usd, 'ARS') + ' c/u'; amt = '-' + money(m.usd, 'USD'); cls = 'usd'; }
+    if (m.type === 'sueldo') { d = 'Entró a ' + accTag(m.to); amt = '+' + money(m.ars, 'ARS'); cls = 'ars'; }
+    if (m.type === 'gasto') { d = esc(m.cat) + (m.note ? ' · ' + esc(m.note) : '') + ' · ' + accTag(m.from); amt = '-' + money(m.ars, 'ARS'); cls = 'neg'; }
+    if (m.type === 'mover') { d = accTag(m.from) + ' a ' + accTag(m.to); amt = money(m.ars, 'ARS'); }
+    if (m.type === 'compra') { d = 'Di ' + money(m.ars, 'ARS') + ' a ' + money(m.ars / m.usd, 'ARS') + ' c/u · ' + accTag(m.from); amt = '+' + money(m.usd, 'USD'); cls = 'usd'; }
+    if (m.type === 'venta') { d = 'Recibí ' + money(m.ars, 'ARS') + ' a ' + money(m.ars / m.usd, 'ARS') + ' c/u · ' + accTag(m.to); amt = '-' + money(m.usd, 'USD'); cls = 'usd'; }
     return `<div class="mov"><div><strong>${T[m.type].name}</strong><small>${f} · ${d}${m.sync ? '' : ' · <span class="neg">Sin guardar</span>'}</small></div><div class="${cls}" style="font-weight:600">${amt}</div><button class="x" data-edit="${m.id}" aria-label="Editar movimiento">✎</button><button class="x" data-del="${m.id}" aria-label="Borrar movimiento">×</button></div>`;
   }).join('') : '<p class="mute" style="margin:0">No hay movimientos este mes. Cargá el primero.</p>';
 
@@ -178,6 +204,8 @@ function render() {
   const TT = ys.reduce((a, x) => ({ i: a.i + x.i, g: a.g + x.g, u: a.u + x.u }), { i: 0, g: 0, u: 0 });
   $('anual').innerHTML = `<div class="yhead"><button class="ghost" data-y="-1" aria-label="Año anterior">‹</button><strong>${y}</strong><button class="ghost" data-y="1" aria-label="Año siguiente">›</button></div><div class="tbl"><table><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Ahorré</th><th>USD netos</th><th>Saldo al cierre</th></tr></thead><tbody>${ys.map(x => `<tr${x.ym === mes ? ' class="sel"' : ''}><td><button class="lk" data-m="${x.ym}">${x.n}</button></td><td>${x.has ? money(x.i, 'ARS') : '—'}</td><td>${x.has ? money(x.g, 'ARS') : '—'}</td><td>${x.has ? money(x.i - x.g, 'ARS') : '—'}</td><td>${x.has ? money(x.u, 'USD') : '—'}</td><td>${x.has || x.ym <= nowYM ? money(x.c, 'ARS') : '—'}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total ${y}</td><td>${money(TT.i, 'ARS')}</td><td>${money(TT.g, 'ARS')}</td><td>${money(TT.i - TT.g, 'ARS')}</td><td>${money(TT.u, 'USD')}</td><td></td></tr></tfoot></table></div>`;
 }
+$('saldos').onclick = e => { if (e.target.closest('[data-wal]')) $('wdlg').showModal(); };
+$('wdlg').onclick = e => { if (e.target === $('wdlg') || e.target.closest('#wclose')) $('wdlg').close(); };
 $('mes').onchange = render;
 $('mp').onclick = () => shiftMes(-1);
 $('mn').onclick = () => shiftMes(1);

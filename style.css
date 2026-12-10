@@ -79,8 +79,8 @@ tfoot td{font-weight:800;border-top:2px solid var(--ink)}
 }
 /* escritorio */
 @media(min-width:1100px){
-  main{max-width:1320px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto 512px auto auto;grid-template-areas:"head head head" "saldos saldos saldos" "cargar lista resumen" "anual anual resumen" "backup backup backup"}
-  .g-cargar,.g-lista{height:512px;display:flex;flex-direction:column}
+  main{max-width:1320px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto 720px auto auto;grid-template-areas:"head head head" "saldos saldos saldos" "cargar lista resumen" "anual anual resumen" "backup backup backup"}
+  .g-cargar,.g-lista{height:720px;display:flex;flex-direction:column}
   .g-cargar{overflow:auto}
   .g-cargar form{flex:1}
   .g-cargar .tools{margin-top:auto}
@@ -104,3 +104,28 @@ tfoot td{font-weight:800;border-top:2px solid var(--ink)}
 .gate-box h1{margin:0 0 6px;font-size:28px}
 .gate-box button[type=submit]{margin-top:4px;padding:13px 16px;font-size:16px}
 .gate-loading{padding:14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);text-align:center}
+
+/* cuentas y billeteras */
+.ico{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;font-size:13px;font-weight:800;letter-spacing:-.02em;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;box-shadow:0 0 0 1px var(--line)}
+.pick{display:grid;gap:4px;font-size:13px;color:var(--mute);min-width:0}
+.accs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.accs button{display:grid;justify-items:center;align-content:start;gap:4px;padding:7px 2px;background:transparent;color:var(--ink);border:1px solid var(--line);font-size:11.5px;line-height:1.15;min-width:0}
+.accs button[aria-pressed=true]{border-color:var(--sun);box-shadow:0 0 0 2px var(--sun);background:var(--bg)}
+button.stat.tap{width:100%;text-align:left;font-weight:400;color:var(--ink);background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0}
+#wdlg{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#wdlg::backdrop{background:rgba(10,18,26,.55);backdrop-filter:blur(4px)}
+#wdlg[open]{animation:wpop .22s ease-out}
+@keyframes wpop{from{opacity:0;transform:scale(.92)}}
+.wbox{padding:18px}
+.whead{display:flex;justify-content:space-between;align-items:center}
+.whead h2{margin:0}
+#wlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.wal{display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:14px;background:var(--bg);font-size:14px;text-align:center;min-width:0}
+.wal .ico{width:46px;height:46px;border-radius:14px;font-size:16px}
+.wal b{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(min-width:760px){
+  button.stat.tap{display:block;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+  button.stat.tap .big{display:block}
+}
+@media(prefers-reduced-motion:reduce){#wdlg[open]{animation:none}}

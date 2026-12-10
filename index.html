@@ -94,6 +94,15 @@
   </section>
 </main>
 
+<dialog id="wdlg" aria-labelledby="wtitle">
+  <div class="wbox">
+    <div class="whead"><h2 id="wtitle">Banco / virtual</h2><button id="wclose" class="x" type="button" aria-label="Cerrar">×</button></div>
+    <div id="wtot" class="big ars"></div>
+    <div id="wlist"></div>
+    <p class="mute" style="margin:14px 0 0">Para repartir lo que ya tenías en Banco / otros, usá Mover pesos.</p>
+  </div>
+</dialog>
+
 <script src="script.js" defer></script>
 <script src="sync.js" defer></script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
