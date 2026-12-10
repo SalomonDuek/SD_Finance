@@ -30,6 +30,11 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .seg button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:8px 12px}
 .seg button[aria-pressed=true]{background:var(--sun);color:#12202e;border-color:var(--sun)}
+.subseg{display:flex;gap:6px;flex-wrap:wrap}
+.subseg button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:6px 11px;font-size:13.5px}
+.subseg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.subbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lfilt{margin-bottom:10px;flex:none}
 form{display:grid;gap:10px;min-width:0}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .two>*{min-width:0}
