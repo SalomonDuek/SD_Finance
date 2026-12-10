@@ -170,7 +170,7 @@ function render() {
     if (m.type === 'mover') { d = ACC[m.from] + ' a ' + ACC[m.to]; amt = money(m.ars, 'ARS'); }
     if (m.type === 'compra') { d = 'Di ' + money(m.ars, 'ARS') + ' a ' + money(m.ars / m.usd, 'ARS') + ' c/u'; amt = '+' + money(m.usd, 'USD'); cls = 'usd'; }
     if (m.type === 'venta') { d = 'Recibí ' + money(m.ars, 'ARS') + ' a ' + money(m.ars / m.usd, 'ARS') + ' c/u'; amt = '-' + money(m.usd, 'USD'); cls = 'usd'; }
-    return `<div class="mov"><div><strong>${T[m.type].name}</strong><small>${f} · ${d}</small></div><div class="${cls}" style="font-weight:600">${amt}</div><button class="x" data-edit="${m.id}" aria-label="Editar movimiento">✎</button><button class="x" data-del="${m.id}" aria-label="Borrar movimiento">×</button></div>`;
+    return `<div class="mov"><div><strong>${T[m.type].name}</strong><small>${f} · ${d}${m.sync ? '' : ' · <span class="neg">Sin guardar</span>'}</small></div><div class="${cls}" style="font-weight:600">${amt}</div><button class="x" data-edit="${m.id}" aria-label="Editar movimiento">✎</button><button class="x" data-del="${m.id}" aria-label="Borrar movimiento">×</button></div>`;
   }).join('') : '<p class="mute" style="margin:0">No hay movimientos este mes. Cargá el primero.</p>';
 
   const y = mes.slice(0, 4), nowYM = nowLocal().slice(0, 7);
@@ -206,7 +206,7 @@ $('imp').onchange = async e => {
     if (!Array.isArray(d.mov)) throw 0;
     if (confirm('Esto reemplaza tus datos actuales en Supabase. ¿Seguir?')) {
       const old = S.mov.map(m => m.id);
-      S = { mov: d.mov.map(({ sync, ...m }) => m), cats: d.cats };
+      S = { mov: d.mov.map(({ sync, ...m }) => m), cats: d.cats, del: S.del };
       if (!S.cats) delete S.cats;
       const delIds = old.filter(id => !S.mov.some(m => m.id === id));
       editId = null; renderForm(); render();

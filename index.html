@@ -30,6 +30,10 @@
     <div id="gate-loading" hidden class="gate-loading">
       <p style="margin:0;font-weight:600">Cargando tus datos desde Supabase…</p>
     </div>
+    <div id="gate-retry" hidden class="gate-loading" role="alert">
+      <p style="margin:0 0 12px;font-weight:600">No pude cargar tus datos. Revisá tu internet.</p>
+      <button id="gretry" type="button">Reintentar</button>
+    </div>
     <form id="lf">
       <label>Mail<input id="lmail" type="email" autocomplete="username" required placeholder="tu@mail.com"></label>
       <label>Contraseña<input id="lpass" type="password" autocomplete="current-password" required placeholder="••••••••"></label>
