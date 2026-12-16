@@ -286,7 +286,7 @@ function render() {
   const aju = ms.filter(m => m.type === 'ajuste' && m.ars).reduce((a, m) => a + (m.to ? m.ars : -m.ars), 0);
   const usdDir = ms.filter(m => m.type !== 'compra' && m.type !== 'venta' && m.usd).reduce((a, m) => a + netoUsd(m), 0);
   const hasUsdDir = ms.some(m => m.type !== 'compra' && m.type !== 'venta' && m.usd);
-  const ahorre = ing - gas, sobro = ahorre - cambiado, ape = apertura(mes), cie = ape + sobro + aju;
+  const ape = apertura(mes), cie = ape + ing - gas - cambiado + aju;
   const bc = {};
   ms.forEach(m => {
     if (m.type === 'gasto' && m.ars) bc[m.cat] = (bc[m.cat] || 0) + m.ars;
@@ -298,12 +298,9 @@ function render() {
     row('Saldo que traías', money(ape, 'ARS'), ape < 0 ? 'neg' : '', 'Lo que quedó de los meses anteriores') +
     row('Ingresos', money(ing, 'ARS')) +
     row('Gastado', money(gas, 'ARS'), gas < 0 ? 'ars' : 'neg') +
-    row('Ahorré', money(ahorre, 'ARS'), ahorre < 0 ? 'neg' : '', 'Ingresos menos gastos') +
     row('Cambié a USD', money(cambiado, 'ARS'), 'usd', 'Neto: ' + money(usdNeto, 'USD')) +
     (hasUsdDir ? row('Movimientos en USD', (usdDir > 0 ? '+' : '') + money(usdDir, 'USD'), usdDir < 0 ? 'neg' : 'usd', 'Ingresos, gastos o ajustes directo en USD') : '') +
-    row('Me sobró este mes', money(sobro, 'ARS'), sobro < 0 ? 'neg' : 'ars', 'Ahorro menos lo que cambié') +
-    (aju !== 0 ? row('Ajustes de saldo', (aju > 0 ? '+' : '') + money(aju, 'ARS'), aju < 0 ? 'neg' : 'ars', 'Correcciones o saldo inicial') : '') +
-    row('Te queda para gastar', money(cie, 'ARS'), cie < 0 ? 'neg' : 'ars', 'Saldo que traías más lo que sobró' + (aju !== 0 ? ' y ajustes' : ''), 'row fin') +
+    row('Te queda para gastar', money(cie, 'ARS'), cie < 0 ? 'neg' : 'ars', 'Pasa al mes siguiente', 'row fin') +
     (cs.length ? '<h3 class="sub">A dónde fue la plata</h3>' + cs.map(([c, v]) => { const p = totalCat > 0 ? Math.round(v / totalCat * 100) : 0; return `<div class="cat"><div class="ch"><span>${esc(c)} <span class="mute">${p}%</span></span><b>${money(v, 'ARS')}</b></div><div class="track"><i style="width:${p}%"></i></div></div>`; }).join('') : '');
 
   if ($('lfilt')) $('lfilt').innerHTML = FILTS.map(([k, l]) => `<button type="button" data-filt="${k}" aria-pressed="${k === listFilt}">${l}</button>`).join('');
