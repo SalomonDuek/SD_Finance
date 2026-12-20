@@ -11,6 +11,7 @@ App web de finanzas personal (uso propio, quizás se comparta con amigos más ad
 ## Qué hace la app
 - Tres saldos: efectivo ARS, banco/billetera virtual ARS (al tocarlo se abre el detalle por billetera) y dólares en efectivo.
 - Movimientos con fecha y hora: sueldo (ARS), gasto (con categoría y detalle), mover pesos entre cuentas, compra de USD y venta de USD.
+- Suscripciones (nombre, monto aproximado, día de pago; mensual o anual): se ven ordenadas por próximo pago, con total aproximado por mes. Solo informativas, no generan movimientos.
 - Resumen mensual con navegación por mes, tabla del año completo, gastos por categoría, edición y borrado de movimientos, categorías propias, exportar/importar copia de seguridad en JSON.
 - Modo claro/oscuro con transición circular (View Transition) y diseño adaptable a celu, tablet y compu.
 
@@ -22,8 +23,8 @@ App web de finanzas personal (uso propio, quizás se comparta con amigos más ad
 
 ## Datos
 - Los movimientos NO se guardan en localStorage (decisión del dueño: usa celu, tablet y compu, y la única fuente de datos es Supabase). En localStorage solo van `finanzas.theme` (tema) y `finanzas.auth` (sesión de Supabase).
-- Forma de `S`: `{ mov: [...], cats?: [...], del?: [ids] }`.
-- Movimiento: `{ id, type, ts, ars?, usd?, from?, to?, cat?, note?, sync? }`. `type` ∈ sueldo | gasto | mover | compra | venta. Cuentas (definidas en `ACC`): `efec` | `banco` (Banco / otros, incluye lo anterior a las billeteras) | `mp` | `naranja` | `personal` | `arq` | `astro` | `prex`. `ts` es texto `YYYY-MM-DDTHH:mm`.
+- Forma de `S`: `{ mov: [...], cats?: [...], del?: [ids], subs?: [...] }`. Suscripción: `{ id, name, ars, freq: 'mensual'|'anual', day, mon? }` (`mon` 0–11, solo anuales). Se guardan en `ajustes.suscripciones` (jsonb) y van en el export como `subs`.
+- Movimiento: `{ id, type, ts, ars?, usd?, from?, to?, cat?, note?, sync? }`. `type` ∈ sueldo | extra | rendimiento | reintegro | gasto | mover | ajuste | compra | venta. Cuentas (definidas en `ACC`): `efec` | `banco` (Banco / otros, incluye lo anterior a las billeteras) | `mp` | `naranja` | `personal` | `arq` | `astro` | `prex`, y `usd` solo en ajustes en dólares. `ts` es texto `YYYY-MM-DDTHH:mm`.
 - COMPATIBILIDAD: no cambiar la forma de los datos guardados ni del JSON exportado sin dar una migración. Los backups viejos deben seguir importándose. El export no incluye `sync` ni `del`.
 
 ## Supabase (Free plan)

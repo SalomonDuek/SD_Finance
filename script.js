@@ -354,8 +354,72 @@ function render() {
     };
   });
   const TT = ys.reduce((a, x) => ({ i: a.i + x.i, g: a.g + x.g, u: a.u + x.u }), { i: 0, g: 0, u: 0 });
+  renderSubs();
   $('anual').innerHTML = `<div class="yhead"><button class="ghost" data-y="-1" aria-label="Año anterior">‹</button><strong>${y}</strong><button class="ghost" data-y="1" aria-label="Año siguiente">›</button></div><div class="tbl"><table><thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Ahorré</th><th>USD netos</th><th>Saldo al cierre</th></tr></thead><tbody>${ys.map(x => `<tr${x.ym === mes ? ' class="sel"' : ''}><td><button class="lk" data-m="${x.ym}">${x.n}</button></td><td>${x.has ? money(x.i, 'ARS') : '—'}</td><td>${x.has ? money(x.g, 'ARS') : '—'}</td><td>${x.has ? money(x.i - x.g, 'ARS') : '—'}</td><td>${x.has ? money(x.u, 'USD') : '—'}</td><td>${x.has || x.ym <= nowYM ? money(x.c, 'ARS') : '—'}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total ${y}</td><td>${money(TT.i, 'ARS')}</td><td>${money(TT.g, 'ARS')}</td><td>${money(TT.i - TT.g, 'ARS')}</td><td>${money(TT.u, 'USD')}</td><td></td></tr></tfoot></table></div>`;
 }
+/* ---- suscripciones (solo para tenerlas presentes; no generan movimientos) ---- */
+const SUBC = { spotify: '#1db954', claude: '#c96442', gemini: '#4285f4', chatgpt: '#10a37f', rappi: '#ff441f', netflix: '#e50914', youtube: '#ff0033', disney: '#113ccf', max: '#5822b4', hbo: '#5822b4', prime: '#00a8e1', amazon: '#00a8e1', icloud: '#3693f3', google: '#4285f4', xbox: '#107c10', playstation: '#0070d1' };
+const subColor = n => {
+  const k = n.toLowerCase(), f = Object.keys(SUBC).find(x => k.includes(x));
+  if (f) return SUBC[f];
+  let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return 'hsl(' + h + ' 55% 42%)';
+};
+function nextPay(s) {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const at = (y, m) => new Date(y, m, Math.min(s.day, new Date(y, m + 1, 0).getDate()));
+  let d = s.freq === 'anual' ? at(t.getFullYear(), s.mon) : at(t.getFullYear(), t.getMonth());
+  if (d < t) d = s.freq === 'anual' ? at(t.getFullYear() + 1, s.mon) : at(t.getFullYear(), t.getMonth() + 1);
+  return { d, n: Math.round((d - t) / 864e5) };
+}
+function renderSubs() {
+  const l = (S.subs || []).map(s => Object.assign({ s }, nextPay(s))).sort((a, c) => a.d - c.d);
+  const mensual = l.reduce((a, x) => a + (x.s.freq === 'anual' ? x.s.ars / 12 : x.s.ars), 0);
+  $('subs').innerHTML = l.length ? l.map(({ s, d, n }) => {
+    const when = n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : 'En ' + n + ' días';
+    return `<div class="srow"><span class="ico" aria-hidden="true" style="background:${subColor(s.name)};color:#fff">${esc(s.name.trim()[0].toUpperCase())}</span><div><strong>${esc(s.name)}</strong><small><span${n <= 3 ? ' class="soon"' : ''}>${when}</span> · ${d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}${s.freq === 'anual' ? ' · anual' : ''}</small></div><b>${money(s.ars, 'ARS')}</b><button class="x" type="button" data-sedit="${esc(s.id)}" aria-label="Editar ${esc(s.name)}">✎</button></div>`;
+  }).join('') + row('Por mes, aprox.', money(mensual, 'ARS'), '', l.some(x => x.s.freq === 'anual') ? 'Las anuales cuentan dividido 12' : '', 'row fin')
+    : '<p class="mute" style="margin:0">Todavía no cargaste suscripciones. Tocá ＋ Agregar.</p>';
+}
+let subEdit = null;
+$('smon').innerHTML = MESES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+function openSub(s) {
+  subEdit = s ? s.id : null;
+  $('stitle').textContent = s ? 'Editar suscripción' : 'Nueva suscripción';
+  $('sname').value = s ? s.name : '';
+  $('sars').value = s ? fmtAmount(String(s.ars).replace('.', ',')) : '';
+  $('sfreq').value = s ? s.freq : 'mensual';
+  $('sday').value = s ? s.day : '';
+  $('smon').value = s && s.freq === 'anual' ? s.mon : new Date().getMonth();
+  $('smonw').hidden = $('sfreq').value !== 'anual';
+  $('sdel').hidden = !s;
+  $('sdlg').showModal();
+}
+$('sadd').onclick = () => openSub();
+$('subs').onclick = e => { const b = e.target.closest('[data-sedit]'); if (b) openSub((S.subs || []).find(s => s.id === b.dataset.sedit)); };
+$('sfreq').onchange = () => { $('smonw').hidden = $('sfreq').value !== 'anual'; };
+$('sf').addEventListener('input', e => { if (e.target.dataset.money !== undefined) liveMoney(e.target); });
+$('sdlg').onclick = e => { if (e.target === $('sdlg') || e.target.closest('#sclose')) $('sdlg').close(); };
+$('sf').onsubmit = e => {
+  e.preventDefault();
+  const name = $('sname').value.trim(), ars = parseAmount($('sars').value), day = +$('sday').value;
+  if (!name) { alert('Escribí el nombre.'); return; }
+  if (!(ars > 0)) { alert('Ingresá un monto mayor a 0.'); return; }
+  if (!Number.isInteger(day) || day < 1 || day > 31) { alert('El día tiene que ser del 1 al 31.'); return; }
+  const s = { id: subEdit || 's' + Date.now() + Math.random().toString(36).slice(2, 6), name, ars, freq: $('sfreq').value, day };
+  if (s.freq === 'anual') s.mon = +$('smon').value;
+  const l = (S.subs || []).filter(x => x.id !== s.id);
+  S.subs = l.concat(s);
+  $('sdlg').close(); renderSubs();
+  if (typeof saveSubs === 'function') saveSubs();
+};
+$('sdel').onclick = () => {
+  if (!confirm('¿Borrar esta suscripción?')) return;
+  S.subs = (S.subs || []).filter(x => x.id !== subEdit);
+  $('sdlg').close(); renderSubs();
+  if (typeof saveSubs === 'function') saveSubs();
+};
+
 $('saldos').onclick = e => { if (e.target.closest('[data-wal]')) $('wdlg').showModal(); };
 if ($('lfilt')) $('lfilt').onclick = e => { const b = e.target.closest('[data-filt]'); if (b) { listFilt = b.dataset.filt; render(); } };
 $('wdlg').onclick = e => { if (e.target === $('wdlg') || e.target.closest('#wclose')) $('wdlg').close(); };
@@ -379,7 +443,7 @@ $('lista').onclick = e => {
   if (b.dataset.edit) { const m = S.mov.find(x => x.id === b.dataset.edit); if (!m) return; editId = m.id; tipo = T[m.type] ? m.type : 'sueldo'; moneda = m.usd && !m.ars ? 'USD' : 'ARS'; adjDir = m.from ? 'sub' : 'add'; renderForm(m); $('f').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'center' }); }
 };
 
-$('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ mov: S.mov.map(({ sync, ...m }) => m), cats: S.cats })], { type: 'application/json' })); a.download = 'finanzas-' + nowLocal().slice(0, 10) + '.json'; a.click(); };
+$('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ mov: S.mov.map(({ sync, ...m }) => m), cats: S.cats, subs: S.subs })], { type: 'application/json' })); a.download = 'finanzas-' + nowLocal().slice(0, 10) + '.json'; a.click(); };
 $('impb').onclick = () => $('imp').click();
 $('imp').onchange = async e => {
   try {
@@ -387,7 +451,7 @@ $('imp').onchange = async e => {
     if (!Array.isArray(d.mov)) throw 0;
     if (confirm('Esto reemplaza tus datos actuales en Supabase. ¿Seguir?')) {
       const old = S.mov.map(m => m.id);
-      S = { mov: d.mov.map(({ sync, ...m }) => m), cats: d.cats, del: S.del };
+      S = { mov: d.mov.map(({ sync, ...m }) => m), cats: d.cats, del: S.del, subs: Array.isArray(d.subs) ? d.subs : S.subs };
       if (!S.cats) delete S.cats;
       const delIds = old.filter(id => !S.mov.some(m => m.id === id));
       editId = null; renderForm(); render();

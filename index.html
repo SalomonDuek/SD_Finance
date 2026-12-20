@@ -73,6 +73,11 @@
     <div id="resumen" style="margin-top:8px"></div>
   </section>
 
+  <section class="g-subs">
+    <div class="whead"><h2>Suscripciones</h2><button class="ghost" id="sadd" type="button">＋ Agregar</button></div>
+    <div id="subs"></div>
+  </section>
+
   <section class="g-lista">
     <h2>Movimientos del mes</h2>
     <div class="subseg lfilt" id="lfilt" role="group" aria-label="Filtrar movimientos"></div>
@@ -102,6 +107,21 @@
     <div id="wlist"></div>
     <p class="mute" style="margin:14px 0 0">Para repartir lo que ya tenías en Banco / otros, usá Mover pesos.</p>
   </div>
+</dialog>
+
+<dialog id="sdlg" aria-labelledby="stitle">
+  <form id="sf" class="wbox" novalidate>
+    <div class="whead"><h2 id="stitle">Suscripción</h2><button id="sclose" class="x" type="button" aria-label="Cerrar">×</button></div>
+    <label>Nombre<input id="sname" type="text" maxlength="30" list="snames" autocomplete="off" placeholder="Ej. Spotify"></label>
+    <datalist id="snames"><option value="Spotify"><option value="Claude"><option value="Gemini"><option value="ChatGPT"><option value="Rappi Pro"><option value="Netflix"><option value="YouTube Premium"><option value="Disney+"><option value="Max"><option value="Amazon Prime"><option value="iCloud"><option value="Google One"></datalist>
+    <label>Monto aproximado en pesos<input id="sars" type="text" inputmode="decimal" autocomplete="off" data-money></label>
+    <div class="two">
+      <label>Se paga<select id="sfreq"><option value="mensual">Todos los meses</option><option value="anual">Una vez por año</option></select></label>
+      <label>Día<input id="sday" type="number" inputmode="numeric" min="1" max="31" placeholder="1 a 31"></label>
+    </div>
+    <label id="smonw" hidden>Mes<select id="smon"></select></label>
+    <div class="tools"><button type="submit">Guardar</button><button id="sdel" class="ghost" type="button">Borrar</button></div>
+  </form>
 </dialog>
 
 <script src="script.js" defer></script>

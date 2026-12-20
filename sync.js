@@ -87,9 +87,10 @@ let syncing = false, again = false, statusTxt = 'Conectado a Supabase';
 let deferredPrompt = null;
 let loaded = false;      /* ya se bajaron los datos al menos una vez */
 let catsPend = false;    /* hay categorías sin subir */
+let subsPend = false;    /* hay suscripciones sin subir */
 let retryT = null;
 
-const pendCount = () => S.mov.filter(m => !m.sync).length + (S.del || []).length + (catsPend ? 1 : 0);
+const pendCount = () => S.mov.filter(m => !m.sync).length + (S.del || []).length + (catsPend ? 1 : 0) + (subsPend ? 1 : 0);
 
 function setStatus(t) {
   statusTxt = t;
@@ -99,6 +100,7 @@ function setStatus(t) {
 
 function showGate(loading = false, err = '', retry = false) {
   $('wdlg').close();
+  $('sdlg').close();
   $('app').hidden = true;
   $('login-gate').hidden = false;
   $('gate-loading').hidden = !loading;
@@ -128,10 +130,16 @@ function deleteMovement(id) {
   syncNow();
 }
 
+function saveSubs() {
+  subsPend = true;
+  syncNow();
+}
+
 function replaceAllCloud(delIds) {
   const ids = new Set(S.mov.map(m => m.id));
   S.del = [...new Set((S.del || []).concat(delIds))].filter(id => !ids.has(id));
   catsPend = Array.isArray(S.cats) && S.cats.length > 0;
+  subsPend = true;
   syncNow();
 }
 
@@ -178,13 +186,23 @@ async function syncNow() {
         });
       } catch (e) { if (sess || e.expired) catsPend = true; throw e; }
     }
+    if (subsPend) {
+      subsPend = false;
+      try {
+        await rest('ajustes?on_conflict=user_id', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: { user_id: uid, suscripciones: S.subs || [] }
+        });
+      } catch (e) { if (sess || e.expired) subsPend = true; throw e; }
+    }
     const cloud = [];
     for (let off = 0; ; off += 1000) {
       const rows = await rest('movimientos?select=*&order=ts.asc,id.asc&limit=1000&offset=' + off);
       cloud.push(...rows);
       if (rows.length < 1000) break;
     }
-    const aj = await rest('ajustes?select=categorias');
+    const aj = await rest('ajustes?select=categorias,suscripciones');
     if (!Array.isArray(aj)) throw new Error('respuesta incompleta');
     if (!sess || sess.user.id !== uid) return; /* se cerró la sesión mientras bajaba */
 
@@ -200,6 +218,8 @@ async function syncNow() {
       else delete S.cats;
       if (JSON.stringify(S.cats) !== before) refreshCats();
     }
+
+    if (!subsPend) S.subs = aj[0] && Array.isArray(aj[0].suscripciones) ? aj[0].suscripciones : [];
 
     loaded = true;
     setStatus('Sincronizado · ' + timeStr());
@@ -269,7 +289,7 @@ function logout() {
   }).catch(() => {});
   saveSess(null);
   S = { mov: [] };
-  loaded = catsPend = again = false;
+  loaded = catsPend = subsPend = again = false;
   clearTimeout(retryT);
   editId = null;
   statusTxt = 'Conectado a Supabase';
